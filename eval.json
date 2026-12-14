@@ -1,0 +1,386 @@
+[
+  {
+    "language": "en",
+    "question": "Who approves my staging access?",
+    "source": "docs/onboarding.md#staging-access",
+    "reference": "Your engineering manager."
+  },
+  {
+    "language": "th",
+    "question": "ใครอนุมัติสิทธิ์เข้าใช้งานสภาพแวดล้อมทดสอบ",
+    "source": "docs/onboarding.md#staging-access",
+    "reference": "Your engineering manager."
+  },
+  {
+    "language": "en",
+    "question": "What role should I request for the test environment?",
+    "source": "docs/onboarding.md#staging-access",
+    "reference": "Staging Developer."
+  },
+  {
+    "language": "th",
+    "question": "ต้องขอ role อะไรเพื่อใช้ staging",
+    "source": "docs/onboarding.md#staging-access",
+    "reference": "Staging Developer."
+  },
+  {
+    "language": "en",
+    "question": "Where do I submit a staging access request?",
+    "source": "docs/onboarding.md#staging-access",
+    "reference": "Open the access portal."
+  },
+  {
+    "language": "th",
+    "question": "ขอสิทธิ์ staging ผ่านช่องทางไหน",
+    "source": "docs/onboarding.md#staging-access",
+    "reference": "Open the access portal."
+  },
+  {
+    "language": "en",
+    "question": "What details go into my staging access request?",
+    "source": "docs/onboarding.md#staging-access",
+    "reference": "Team name and onboarding ticket number."
+  },
+  {
+    "language": "th",
+    "question": "ต้องใส่ข้อมูลอะไรบ้างในคำขอสิทธิ์ staging",
+    "source": "docs/onboarding.md#staging-access",
+    "reference": "Team name and onboarding ticket number."
+  },
+  {
+    "language": "en",
+    "question": "My staging request is still pending. When and where should I follow up?",
+    "source": "docs/onboarding.md#staging-access",
+    "reference": "Ask #help-engineering after two business days."
+  },
+  {
+    "language": "th",
+    "question": "ถ้าขอสิทธิ์ staging แล้วยังรออยู่ ต้องตามที่ไหนและเมื่อไหร่",
+    "source": "docs/onboarding.md#staging-access",
+    "reference": "Ask #help-engineering after two business days."
+  },
+  {
+    "language": "en",
+    "question": "When does my buddy meet me on the first day?",
+    "source": "docs/onboarding.md#first-day-setup",
+    "reference": "10:00 local time."
+  },
+  {
+    "language": "th",
+    "question": "วันแรกบัดดี้จะมาเจอตอนกี่โมง",
+    "source": "docs/onboarding.md#first-day-setup",
+    "reference": "10:00 local time."
+  },
+  {
+    "language": "en",
+    "question": "Which channels do I join on day one?",
+    "source": "docs/onboarding.md#first-day-setup",
+    "reference": "#engineering and #help-engineering."
+  },
+  {
+    "language": "th",
+    "question": "เริ่มงานวันแรกต้องเข้าห้องแชตไหนบ้าง",
+    "source": "docs/onboarding.md#first-day-setup",
+    "reference": "#engineering and #help-engineering."
+  },
+  {
+    "language": "en",
+    "question": "What does the first-day buddy walkthrough cover?",
+    "source": "docs/onboarding.md#first-day-setup",
+    "reference": "Team handbook, access requests and laptop setup."
+  },
+  {
+    "language": "th",
+    "question": "วันแรกบัดดี้จะแนะนำเรื่องอะไรบ้าง",
+    "source": "docs/onboarding.md#first-day-setup",
+    "reference": "Team handbook, access requests and laptop setup."
+  },
+  {
+    "language": "en",
+    "question": "Who walks me through laptop setup on day one?",
+    "source": "docs/onboarding.md#first-day-setup",
+    "reference": "Your buddy."
+  },
+  {
+    "language": "th",
+    "question": "ใครช่วยแนะนำการตั้งค่าโน้ตบุ๊กวันแรก",
+    "source": "docs/onboarding.md#first-day-setup",
+    "reference": "Your buddy."
+  },
+  {
+    "language": "en",
+    "question": "When can I deploy to production?",
+    "source": "docs/releases.md#deployment-window",
+    "reference": "Routine deployments run Monday through Thursday, 10:00 to 15:00 Bangkok time."
+  },
+  {
+    "language": "th",
+    "question": "ปกติขึ้นระบบจริงได้วันไหนและกี่โมง",
+    "source": "docs/releases.md#deployment-window",
+    "reference": "Routine deployments run Monday through Thursday, 10:00 to 15:00 Bangkok time."
+  },
+  {
+    "language": "en",
+    "question": "Who approves production deployments?",
+    "source": "docs/releases.md#deployment-window",
+    "reference": "The release captain."
+  },
+  {
+    "language": "th",
+    "question": "ใครอนุมัติการ deploy ขึ้น production",
+    "source": "docs/releases.md#deployment-window",
+    "reference": "The release captain."
+  },
+  {
+    "language": "en",
+    "question": "What must I post and where before a production deployment?",
+    "source": "docs/releases.md#deployment-window",
+    "reference": "Post the change and its rollback plan in #releases."
+  },
+  {
+    "language": "th",
+    "question": "ก่อนขึ้น production ต้องโพสต์อะไรที่ไหน",
+    "source": "docs/releases.md#deployment-window",
+    "reference": "Post the change and its rollback plan in #releases."
+  },
+  {
+    "language": "en",
+    "question": "Is Friday noon Bangkok time within the routine deployment window?",
+    "source": "docs/releases.md#deployment-window",
+    "reference": "No, routine deployments are Monday through Thursday."
+  },
+  {
+    "language": "th",
+    "question": "เที่ยงวันศุกร์ตามเวลากรุงเทพฯ อยู่ในช่วง deploy ปกติไหม",
+    "source": "docs/releases.md#deployment-window",
+    "reference": "No, routine deployments are Monday through Thursday."
+  },
+  {
+    "language": "en",
+    "question": "Error rates are rising after a release. What should I do first?",
+    "source": "docs/releases.md#rollback",
+    "reference": "Pause the rollout and notify the on-call engineer in #engineering-oncall."
+  },
+  {
+    "language": "th",
+    "question": "หลังปล่อยเวอร์ชันใหม่ error เพิ่มขึ้น ต้องทำอะไรเป็นอันดับแรก",
+    "source": "docs/releases.md#rollback",
+    "reference": "Pause the rollout and notify the on-call engineer in #engineering-oncall."
+  },
+  {
+    "language": "en",
+    "question": "What's the emergency backout procedure if failures spike?",
+    "source": "docs/releases.md#rollback",
+    "reference": "Pause rollout and notify the on-call engineer in #engineering-oncall. That engineer decides whether to roll back to the last known good release and records the decision in the incident timeline."
+  },
+  {
+    "language": "th",
+    "question": "ถ้าระบบผิดพลาดมากขึ้นหลัง deploy มีขั้นตอนย้อนเวอร์ชันอย่างไร",
+    "source": "docs/releases.md#rollback",
+    "reference": "Pause rollout and notify the on-call engineer in #engineering-oncall. That engineer decides whether to roll back to the last known good release and records the decision in the incident timeline."
+  },
+  {
+    "language": "en",
+    "question": "Who decides whether to roll back a deployment?",
+    "source": "docs/releases.md#rollback",
+    "reference": "The on-call engineer."
+  },
+  {
+    "language": "th",
+    "question": "ใครตัดสินใจว่าจะ rollback หรือไม่",
+    "source": "docs/releases.md#rollback",
+    "reference": "The on-call engineer."
+  },
+  {
+    "language": "en",
+    "question": "Where is the rollback decision recorded?",
+    "source": "docs/releases.md#rollback",
+    "reference": "In the incident timeline."
+  },
+  {
+    "language": "th",
+    "question": "ต้องบันทึกผลการตัดสินใจ rollback ไว้ที่ไหน",
+    "source": "docs/releases.md#rollback",
+    "reference": "In the incident timeline."
+  },
+  {
+    "language": "en",
+    "question": "Where should I report a production outage?",
+    "source": "docs/incidents.md#report-a-production-incident",
+    "reference": "#engineering-oncall."
+  },
+  {
+    "language": "th",
+    "question": "ระบบ production ล่มต้องแจ้งที่ห้องไหน",
+    "source": "docs/incidents.md#report-a-production-incident",
+    "reference": "#engineering-oncall."
+  },
+  {
+    "language": "en",
+    "question": "Whom do I contact when the live site goes down?",
+    "source": "docs/incidents.md#report-a-production-incident",
+    "reference": "Report to the on-call team via #engineering-oncall."
+  },
+  {
+    "language": "th",
+    "question": "เว็บจริงล่มต้องติดต่อใครผ่านช่องทางไหน",
+    "source": "docs/incidents.md#report-a-production-incident",
+    "reference": "Report to the on-call team via #engineering-oncall."
+  },
+  {
+    "language": "en",
+    "question": "What details should I post when reporting a production incident?",
+    "source": "docs/incidents.md#report-a-production-incident",
+    "reference": "Affected service, impact, start time and monitoring dashboard link."
+  },
+  {
+    "language": "th",
+    "question": "ตอนแจ้งเหตุระบบจริงขัดข้องต้องให้รายละเอียดอะไรบ้าง",
+    "source": "docs/incidents.md#report-a-production-incident",
+    "reference": "Affected service, impact, start time and monitoring dashboard link."
+  },
+  {
+    "language": "en",
+    "question": "Who opens the incident ticket and names the incident lead?",
+    "source": "docs/incidents.md#report-a-production-incident",
+    "reference": "The on-call engineer."
+  },
+  {
+    "language": "th",
+    "question": "ใครเปิดตั๋วเหตุขัดข้องและแต่งตั้งผู้รับผิดชอบหลัก",
+    "source": "docs/incidents.md#report-a-production-incident",
+    "reference": "The on-call engineer."
+  },
+  {
+    "language": "en",
+    "question": "When is the incident review due?",
+    "source": "docs/incidents.md#incident-review",
+    "reference": "Within three business days of resolution."
+  },
+  {
+    "language": "th",
+    "question": "แก้เหตุขัดข้องแล้วต้องส่งรายงานทบทวนภายในกี่วัน",
+    "source": "docs/incidents.md#incident-review",
+    "reference": "Within three business days of resolution."
+  },
+  {
+    "language": "en",
+    "question": "Who posts the incident review?",
+    "source": "docs/incidents.md#incident-review",
+    "reference": "The incident lead."
+  },
+  {
+    "language": "th",
+    "question": "ใครเป็นคนโพสต์สรุปทบทวนเหตุขัดข้อง",
+    "source": "docs/incidents.md#incident-review",
+    "reference": "The incident lead."
+  },
+  {
+    "language": "en",
+    "question": "What must an incident review include?",
+    "source": "docs/incidents.md#incident-review",
+    "reference": "Customer impact, timeline, contributing factors and follow-up actions with an owner and due date for each."
+  },
+  {
+    "language": "th",
+    "question": "รายงานทบทวนเหตุขัดข้องต้องมีอะไรบ้าง",
+    "source": "docs/incidents.md#incident-review",
+    "reference": "Customer impact, timeline, contributing factors and follow-up actions with an owner and due date for each."
+  },
+  {
+    "language": "en",
+    "question": "Are meal expenses reimbursed?",
+    "source": null,
+    "reference": null
+  },
+  {
+    "language": "th",
+    "question": "เบิกค่าอาหารได้ไหม",
+    "source": null,
+    "reference": null
+  },
+  {
+    "language": "en",
+    "question": "How much parental leave is available?",
+    "source": null,
+    "reference": null
+  },
+  {
+    "language": "th",
+    "question": "ลาหยุดเพื่อเลี้ยงลูกได้กี่วัน",
+    "source": null,
+    "reference": null
+  },
+  {
+    "language": "en",
+    "question": "Which cloud region hosts staging?",
+    "source": null,
+    "reference": null
+  },
+  {
+    "language": "th",
+    "question": "staging ใช้คลาวด์ region ไหน",
+    "source": null,
+    "reference": null
+  },
+  {
+    "language": "en",
+    "question": "What is the maximum size of a production deployment artifact?",
+    "source": null,
+    "reference": null
+  },
+  {
+    "language": "th",
+    "question": "ไฟล์สำหรับ deploy ขึ้น production ใหญ่ได้สูงสุดกี่ MB",
+    "source": null,
+    "reference": null
+  },
+  {
+    "language": "en",
+    "question": "What is the exact URL of the access portal?",
+    "source": null,
+    "reference": null
+  },
+  {
+    "language": "th",
+    "question": "ขอลิงก์ URL ของ access portal หน่อย",
+    "source": null,
+    "reference": null
+  },
+  {
+    "language": "en",
+    "question": "What percentage error rate automatically triggers a rollback?",
+    "source": null,
+    "reference": null
+  },
+  {
+    "language": "th",
+    "question": "error rate กี่เปอร์เซ็นต์ถึงจะ rollback อัตโนมัติ",
+    "source": null,
+    "reference": null
+  },
+  {
+    "language": "en",
+    "question": "What is the phone number of the on-call engineer?",
+    "source": null,
+    "reference": null
+  },
+  {
+    "language": "th",
+    "question": "เบอร์โทรของวิศวกร on-call คืออะไร",
+    "source": null,
+    "reference": null
+  },
+  {
+    "language": "en",
+    "question": "Which ticketing software is used for production incidents?",
+    "source": null,
+    "reference": null
+  },
+  {
+    "language": "th",
+    "question": "ทีมใช้โปรแกรมอะไรเปิด ticket เมื่อ production ล่ม",
+    "source": null,
+    "reference": null
+  }
+]

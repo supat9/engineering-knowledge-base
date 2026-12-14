@@ -1,0 +1,9 @@
+/.kb-cache/
+/.kb-data/
+__pycache__/
+
+.env
+.env.*
+.venv/
+*.sqlite3*
+*.jsonl
