@@ -77,6 +77,18 @@ class EvaluationTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "quota"):
             self.score()
 
+    def test_thinking_level_is_sent_only_for_tested_answer_models(self):
+        text = '{"answer":"Manager","citations":["S1"]}'
+        reply = {"candidates": [{"content": {"parts": [{"text": text}]}}]}
+        with patch("kb.model_request", return_value=reply) as request:
+            kb.generate_answer("Who?", [self.expected], "gemini", kb.DEFAULT_MODELS["gemini"])
+            config = request.call_args.args[2]["generationConfig"]
+            self.assertEqual(config["thinkingConfig"], {"thinkingLevel": "LOW"})
+            kb.generate_answer("Who?", [self.expected], "gemini", "another-model")
+            self.assertNotIn("thinkingConfig", request.call_args.args[2]["generationConfig"])
+            kb.request_answer("gemini", kb.DEFAULT_MODELS["gemini"], {}, "Judge this")
+            self.assertNotIn("thinkingConfig", request.call_args.args[2]["generationConfig"])
+
     def test_cli_all_cases(self):
         def reply(provider, model, schema, prompt, **kwargs):
             if schema == evaluation.JUDGE_SCHEMA:
