@@ -2,6 +2,71 @@
 
 A question-answering assistant for your PDF, DOCX and Markdown files. The example engineering handbook covers onboarding, releases, and incidents. Each answer links to the supporting passages.
 
+## Architecture
+
+The app is one Python server, a plain HTML and JavaScript page, and SQLite files. It uses the standard library for HTTP and has no web framework, RAG framework or vector database. Gemini handles embeddings and text generation, and the CLI can generate with a local Ollama model instead. OCR, storage and ranking run on your computer.
+
+### Adding a document
+
+```mermaid
+flowchart LR
+    file["PDF, DOCX or Markdown"] --> extract["Extract text"]
+    extract -->|"scanned PDF page"| ocr["Local Thai and English OCR"]
+    extract --> split["Split into passages"]
+    ocr --> split
+    split --> embed["Gemini embeddings"]
+    embed --> vectors[("Vector cache")]
+    embed -->|"all passages embedded"| library[("Document library")]
+```
+
+A document joins the library only after every passage has an embedding, so a failed upload never leaves a half-searchable file. Vectors are keyed by a hash of the model, vector size and text. Unchanged passages are not embedded again. The bundled handbook is read from [docs](docs/) and embedded on the first semantic or hybrid search.
+
+The library is `.kb-data/documents.sqlite3`, chat history is `.kb-data/chats.sqlite3`, and the vector cache is `.kb-cache/embeddings.sqlite3`.
+
+### Answering a question
+
+```mermaid
+flowchart TD
+    question["Question"] --> rewrite["Rewrite follow-up as a standalone question"]
+    history[("Chat history")] --> rewrite
+    rewrite --> keyword["Keyword ranking: SQLite FTS5 and BM25"]
+    rewrite --> semantic["Semantic ranking: cosine similarity"]
+    keyword --> fuse["Reciprocal rank fusion, top 3 passages"]
+    semantic --> fuse
+    fuse --> generate["Gemini answers from those passages only"]
+    generate --> check{"Answer has valid citations?"}
+    check -->|"yes"| cited["Answer with sources"]
+    check -->|"model found no evidence"| none["Not enough information"]
+    check -->|"invalid"| error["Error, nothing saved"]
+    cited --> save[("Save to chat history")]
+    none --> save
+```
+
+This shows hybrid search, the web default, using [SQLite FTS5](https://www.sqlite.org/fts5.html#the_bm25_function) and [Gemini Embedding 2](https://ai.google.dev/gemini-api/docs/embeddings). The other modes use one ranking and skip fusion. A question with no earlier context skips the rewrite. In keyword mode, a Thai question is also translated so it can match English passages.
+
+### Modules
+
+| File | Responsibility |
+| --- | --- |
+| [web.py](web.py), [web/](web/) | HTTP API, request validation and browser interface |
+| [ingestion.py](ingestion.py), [ocr.py](ocr.py) | Text extraction, OCR, splitting and the document library |
+| [kb.py](kb.py) | Keyword, semantic and hybrid retrieval, cited answers and the CLI |
+| [gemini.py](gemini.py) | Gemini requests and embedding validation |
+| [conversations.py](conversations.py) | Chat history and the context passed to follow-ups |
+| [evaluation.py](evaluation.py), [benchmark.py](benchmark.py) | Answer grading and retrieval benchmark |
+
+### Design decisions
+
+- **Combine ranks, not scores.** BM25 and cosine scores use different scales. Reciprocal rank fusion needs only each passage's position, so there is no weighting to tune.
+- **Split Thai into three-character pieces.** Thai has no spaces between words. This matched dictionary segmentation in the [benchmark](#thai-and-english-retrieval-benchmark) without another dependency.
+- **Check citations in code.** Gemini may cite only the source IDs it was given. The server rejects unknown IDs, and answers without citations. This proves that a cited source exists, not that it supports the claim, which the [evaluation](#answers-citations-and-abstention) measures separately.
+- **Treat documents as data.** Prompts tell the model not to follow instructions found in passages. This reduces the risk of prompt injection but does not remove it.
+- **Verify saved citations.** Chat history stores a hash of each cited passage. If the source changes or is deleted, the citation is marked unavailable and that exchange is no longer used as context.
+
+### Current limits
+
+The server listens only on `127.0.0.1` and has no user accounts, so it suits one person on one computer. Each question rebuilds the keyword index in memory, and semantic and hybrid search compare it with every passage in scope. That is simple and always current, but it slows down as the library grows. A larger deployment would need a persistent index, user accounts and rate limits.
+
 ## Run the web chat
 
 In this project directory, use Python 3.10+ with SQLite FTS5 and a PowerShell session with `GEMINI_API_KEY` configured. Install the PDF and Word readers once, then start the server.
@@ -36,13 +101,13 @@ PDF citations identify the page. Word documents use paragraph headings and inclu
 
 ### Scanned PDFs
 
-Upload a scan just like any other PDF. The reader keeps native text where available and runs Thai and English OCR locally on image pages, including scans with a short digital footer. It processes one page at a time using PyMuPDF's Tesseract integration. Choose **Hybrid** or **Semantic** search for Thai text. The upload status reports pages read by OCR and flags pages with no readable text. Source excerpts identify OCR results. Check names, numbers and dates against the original scan, especially with blurred, tilted or handwritten text.
+Upload a scan just like any other PDF. The reader keeps native text where available and runs Thai and English OCR locally on image pages, including scans with a short digital footer. It processes one page at a time using PyMuPDF's Tesseract integration. All three search modes can find Thai text. The upload status reports pages read by OCR and flags pages with no readable text. Source excerpts identify OCR results. Check names, numbers and dates against the original scan, especially with blurred, tilted or handwritten text.
 
 On the first scan the server downloads the [Thai and English Tesseract language files](https://github.com/tesseract-ocr/tessdata_fast) from GitHub, verifies SHA-256 hashes and caches them in `.kb-cache/tessdata`. Run `python ocr.py` to prepare or verify the files ahead of time. No separate Tesseract executable or GPU is required. To recover skipped pages from an older upload, upload the original PDF again.
 
 The server sends extracted text and document labels to Gemini for embeddings and saves searchable passages locally in `.kb-data/documents.sqlite3` after successful indexing. Page images stay on the computer and the server discards the original file bytes. Uploaded documents remain available across restarts and appear in CLI search. Uploading identical content reuses the existing document. If the same filename contains different content, rename the new file before uploading it. Evaluation runs against the bundled handbook only.
 
-Use the search menu below the question to try **Hybrid**, **Semantic**, or **Keyword** search. Hybrid is the web default. Semantic and hybrid search embed Thai questions as written. The web's keyword mode translates Thai questions to English for SQLite FTS5. The handbook excerpts appear in their original English. The API key stays in PowerShell and is used by the Python server.
+Use the search menu below the question to try **Hybrid**, **Semantic**, or **Keyword** search. Hybrid is the web default. Semantic and hybrid search embed Thai questions as written. The web's keyword mode searches with both the Thai question and an English translation, so it can find passages in either language. The handbook excerpts appear in their original English. The API key stays in PowerShell and is used by the Python server.
 
 ## Run the demo
 
@@ -71,20 +136,13 @@ The handbook says the engineering manager approves staging access. It gives no h
 
 If you already run [Ollama](https://ollama.com/download), you can use an installed model that supports structured output with `--provider ollama --model MODEL_ID`.
 
-## How it works
-
-1. Load the uploaded passages and the bundled Markdown sections, optionally filtering to one selected document. Keyword search ranks matching sections with [SQLite FTS5 and BM25](https://www.sqlite.org/fts5.html#the_bm25_function).
-2. Semantic search uses [Gemini Embedding 2](https://ai.google.dev/gemini-api/docs/embeddings) to embed the question and ranks sections by cosine similarity. It generates section embeddings in batches and stores them in `.kb-cache/embeddings.sqlite3`. The next search reuses unchanged section vectors and embeds edited or new sections as needed.
-3. Hybrid search combines the semantic and keyword ranks with reciprocal rank fusion. Gemini receives the question and up to three retrieved sections. It can abstain when those sections contain insufficient evidence.
-4. The server resolves citations against the supplied sections and returns the source identifiers, page or section labels, and excerpts.
-
 ## Evaluation
 
-Run `python -B -X utf8 -m unittest -v` to test ingestion, retrieval, document management, chat history and follow-up isolation. Tests use temporary databases and simulated Gemini requests. They require no API key.
+Run `python -B -X utf8 -m unittest -v` to test ingestion, Thai and English retrieval, document management, chat history and follow-up isolation. Tests use temporary databases and simulated Gemini requests. They require no API key.
 
-[[The evaluation set](eval.json) contains 32 Thai and English pairs. Each language has 24 answerable questions covering all six handbook sections and eight unsupported questions. Each answerable case has one expected source and a reference answer shared across languages. Paired translations measure language coverage across 32 scenarios.
+[The evaluation set](eval.json) contains 32 Thai and English pairs. Each language has 24 answerable questions covering all six handbook sections and eight unsupported questions. Each answerable case has one expected source and a reference answer shared across languages. Paired translations measure language coverage across 32 scenarios.
 
-### Retrieval
+### Handbook retrieval
 
 Run `python -B -X utf8 kb.py eval` for offline keyword search. Add `--search-mode semantic` or `--search-mode hybrid` for Gemini embeddings. The CLI uses the original query, including Thai. The web keyword translator is outside this evaluation.
 
@@ -93,6 +151,44 @@ Run `python -B -X utf8 kb.py eval` for offline keyword search. Add `--search-mod
 | Keyword | 29/48 | 32/48 | 4/16 |
 
 The previous 14-question benchmark used a smaller set. Rerun vector search on these 64 questions before comparing modes.
+
+### Thai and English retrieval benchmark
+
+The handbook has only six English sections, so top-3 scores on it say little. `benchmark.py` measures retrieval on [XQuAD](https://github.com/google-deepmind/xquad), which has 240 Wikipedia passages and 1,190 questions, professionally translated so that each exists in both Thai and English. Passages go through the same splitter as uploads.
+
+```powershell
+python -B -X utf8 benchmark.py
+```
+
+Add `--search-mode semantic` or `--search-mode hybrid` for Gemini embeddings, which use API quota. The first run downloads two pinned files (about 2.4 MB) from GitHub, verifies SHA-256 hashes and caches them in `.kb-cache/xquad`.
+
+Keyword search originally discarded every Thai character in a question. These are the results before and after adding Thai support:
+
+| Questions → passages | hit@1 before | hit@1 after | hit@3 before | hit@3 after |
+| --- | ---: | ---: | ---: | ---: |
+| Thai → Thai | 63/578 (10.9%) | **543/578 (93.9%)** | 76/578 (13.1%) | **570/578 (98.6%)** |
+| English → English | 544/578 (94.1%) | 545/578 (94.3%) | 570/578 (98.6%) | 571/578 (98.8%) |
+| Thai → English | 64/578 (11.1%) | 64/578 (11.1%) | 77/578 (13.3%) | 77/578 (13.3%) |
+
+The method was chosen on the other half of the articles (`--split dev`, 612 questions per language), and the table reports only the held-out half. Thai to Thai scores on the dev half:
+
+| Thai tokenization | hit@1 | hit@3 |
+| --- | ---: | ---: |
+| 2-character pieces | 86.1% | 94.6% |
+| **3-character pieces (used)** | 91.8% | 98.5% |
+| 4-character pieces | 91.5% | 98.5% |
+| PyThaiNLP `newmm` words | 92.2% | 97.2% |
+
+Three-character pieces score about the same as dictionary word segmentation, indexed about four times faster in this comparison and add no dependency.
+
+Limits of this benchmark:
+
+- XQuAD questions were written while looking at the passage, so they share more words with it than real user questions would. Expect lower scores in practice.
+- Every question has an answer, so it does not measure abstention. Text is clean, so it does not measure OCR errors.
+- Keyword search cannot match a Thai question to an English passage. That needs semantic search or the web app's translation step, and neither has been measured on this set yet.
+- The larger Thai index takes longer to build: about 0.2 seconds instead of 0.04 for 243 Thai passages on the development laptop. The app rebuilds it for each question.
+
+XQuAD is by Google DeepMind under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode). This repository does not redistribute it.
 
 ### Answers, citations and abstention
 

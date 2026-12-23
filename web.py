@@ -236,7 +236,10 @@ class KnowledgeBaseHandler(BaseHTTPRequestHandler):
                     raise conversations.ChatChanged()
                 vector_index = build_vector_index(documents) if mode != "keyword" else None
             resolved = standalone_question(question, conversations.memory_for(turns, scope))
-            query = english_search_query(resolved) if is_thai and mode == "keyword" else resolved
+            query = resolved
+            if is_thai and mode == "keyword":
+                # Thai terms find Thai passages. The translation finds English ones.
+                query = f"{resolved} {english_search_query(resolved)}"
             with closing(sqlite3.connect(":memory:")) as index:
                 build_index(index, documents)
                 sections = retrieve(index, query, mode, vector_index)
