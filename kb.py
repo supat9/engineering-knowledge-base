@@ -21,6 +21,8 @@ from ingestion import Section, load_uploads
 ROOT = Path(__file__).resolve().parent
 OLLAMA_CHAT_URL = "http://127.0.0.1:11434/api/chat"
 DEFAULT_MODELS = {"gemini": "gemini-3.5-flash-lite", "ollama": "qwen2.5:1.5b"}
+# At its default level, this model sometimes negated correct Thai answers. See the README.
+ANSWER_THINKING = {"gemini-3.5-flash-lite": "LOW"}
 SEARCH_MODES = ("keyword", "semantic", "hybrid")
 VECTOR_CACHE = ROOT / ".kb-cache" / "embeddings.sqlite3"
 VECTOR_CACHE_LOCK = RLock()
@@ -217,15 +219,15 @@ def retrieve(index, question, mode, vector_index=None, query_vector=None):
     return [sections[source] for source in sorted(scores, key=scores.get, reverse=True)[:RESULT_LIMIT]]
 
 
-def request_answer(provider, model, schema, prompt, *, instruction=SYSTEM_PROMPT):
+def request_answer(provider, model, schema, prompt, *, instruction=SYSTEM_PROMPT, thinking=None):
     if provider == "gemini":
+        config = {"responseMimeType": "application/json", "responseJsonSchema": schema}
+        if thinking:
+            config["thinkingConfig"] = {"thinkingLevel": thinking}
         reply = model_request(model, "generateContent", {
             "systemInstruction": {"parts": [{"text": instruction}]},
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {
-                "responseMimeType": "application/json",
-                "responseJsonSchema": schema,
-            },
+            "generationConfig": config,
         })
         parts = reply["candidates"][0]["content"]["parts"]
         return "".join(part.get("text", "") for part in parts if not part.get("thought"))
@@ -275,7 +277,9 @@ def generate_answer(question, sections, provider, model):
     }
     try:
         prompt = json.dumps(prompt_data, ensure_ascii=False)
-        result = json.loads(request_answer(provider, model, schema, prompt))
+        # Other models may reject a thinking level, so send it only where it was tested.
+        thinking = ANSWER_THINKING.get(model) if provider == "gemini" else None
+        result = json.loads(request_answer(provider, model, schema, prompt, thinking=thinking))
         answer = result["answer"].strip()
         citation_ids = result["citations"]
         if not isinstance(citation_ids, list) or bool(answer) != bool(citation_ids):

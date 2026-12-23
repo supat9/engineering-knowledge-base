@@ -8,7 +8,7 @@ A question-answering assistant for your PDF, DOCX and Markdown files. The exampl
 
 *A real session: Thai questions answered from an English handbook, with the source passage one click away.*
 
-On the bundled handbook, hybrid search answered all 48 answerable test questions correctly and declined all 16 unsupported ones. Repeating one Thai question also exposed a [wrong answer in 3 of 12 tries](#repeated-questions). See [Evaluation](#evaluation) for methods and limits.
+On the bundled handbook, hybrid search answered all 48 answerable test questions correctly and left 15 of 16 unsupported ones unanswered. Repeated runs also exposed, and then fixed, a Thai question that was [answered with the opposite meaning in 10 of 25 tries](#repeated-questions). See [Evaluation](#evaluation) for methods and limits.
 
 ## Architecture
 
@@ -68,6 +68,7 @@ This shows hybrid search, the web default, using [SQLite FTS5](https://www.sqlit
 - **Combine ranks, not scores.** BM25 and cosine scores use different scales. Reciprocal rank fusion needs only each passage's position, so there is no weighting to tune.
 - **Split Thai into three-character pieces.** Thai has no spaces between words. This matched dictionary segmentation in the [benchmark](#thai-and-english-retrieval-benchmark) without another dependency.
 - **Check citations in code.** Gemini may cite only the source IDs it was given. The server rejects unknown IDs, and answers without citations. This proves that a cited source exists, not that it supports the claim, which the [evaluation](#answers-citations-and-abstention) measures separately.
+- **Set the thinking level by measurement.** Answers from the default Gemini model use thinking level `LOW`, because its default level sometimes reversed the meaning of Thai answers. See [repeated questions](#repeated-questions). Other models keep their own default.
 - **Treat documents as data.** Prompts tell the model not to follow instructions found in passages. This reduces the risk of prompt injection but does not remove it.
 - **Verify saved citations.** Chat history stores a hash of each cited passage. If the source changes or is deleted, the citation is marked unavailable and that exchange is no longer used as context.
 
@@ -217,21 +218,29 @@ Results for hybrid search with Gemini 3.5 Flash-Lite as both answer model and ju
 | Measure | English | Thai |
 | --- | ---: | ---: |
 | Correct, grounded and exactly cited | 24/24 | 24/24 |
-| Declined unsupported questions | 8/8 | 8/8 |
+| Left unsupported questions unanswered | 8/8 | 7/8 |
+
+The one miss was a Thai answer that correctly said the handbook does not name the ticketing software, but the rules require an empty answer. An earlier run at the default thinking level left all 16 unanswered. One run each cannot show whether that difference is real.
 
 The judge is the same model that wrote the answers, so all 48 answers were also read against the references, with no disagreements. The handbook has only six short sections. Expect lower scores on larger or messier documents.
 
 #### Repeated questions
 
-One answer per question hides random errors. Three Thai questions were asked repeatedly through the web app:
+One answer per question hides random errors. The first full run scored 48/48, yet asking "ใครเป็นคนอนุมัติสิทธิ์เข้าใช้ staging?" (Who approves staging access?) in the web app returned "the engineering manager does *not* approve it". The citation was correct, so citation checks did not catch it.
 
-| Question | Correct | Problem |
-| --- | ---: | --- |
-| ใครเป็นคนอนุมัติสิทธิ์เข้าใช้ staging? (Who approves staging access?) | 9/12 | 3 answers said the engineering manager does *not* approve it |
-| ใครอนุมัติการ deploy ขึ้น production? (Who approves production deployments?) | 6/6 | 3 answers were in English |
-| ใครเป็นคนตัดสินใจ rollback? (Who decides on a rollback?) | 6/6 | None |
+By default, Gemini 3.5 Flash-Lite answers at thinking level `MINIMAL`. The same question and passages were sent 25 times at each level, alternating between levels:
 
-The three wrong answers cited the right passage, so citation checks did not catch them. This is the most important known weakness. Possible fixes are a stronger model or a second check that the answer agrees with its source, and either needs a repeated-run evaluation. Until then, open the source before relying on an answer.
+| Thinking level | Opposite meaning | Median response time |
+| --- | ---: | ---: |
+| `MINIMAL` (model default) | 10/25 | 2.2 s |
+| **`LOW` (used)** | 0/25 | 2.2 s |
+| `MEDIUM` | 0/25 | 1.9 s |
+
+An earlier round gave 0/20 for both `LOW` and `MEDIUM`. `LOW` was chosen because it used no thinking tokens on this question, while `MEDIUM` typically used over 300, which are billed as output. A separate model call to check each answer was also tried, but it missed 1 to 4 of 12 wrong answers and adds a request to every question.
+
+With `LOW` in place, 47 more answers to the 24 Thai evaluation questions had no reversed meanings. The run stopped there at the free tier's daily quota.
+
+This makes the error much rarer, but does not prove it cannot happen. Why `LOW` helps is unclear, since the model reported no thinking tokens. The failure was studied on one question, and a model update could bring it back. Open the source before relying on an important answer.
 
 #### Run it yourself
 
