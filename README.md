@@ -1,6 +1,14 @@
 # Engineering Knowledge Base
 
+[![Tests](https://github.com/supat9/engineering-knowledge-base/actions/workflows/tests.yml/badge.svg)](https://github.com/supat9/engineering-knowledge-base/actions/workflows/tests.yml)
+
 A question-answering assistant for your PDF, DOCX and Markdown files. The example engineering handbook covers onboarding, releases, and incidents. Each answer links to the supporting passages.
+
+![Demo: a Thai question about rollbacks gets a cited Thai answer, then a follow-up, then the original English passage opens](images/demo.gif)
+
+*A real session: Thai questions answered from an English handbook, with the source passage one click away.*
+
+On the bundled handbook, hybrid search answered all 48 answerable test questions correctly and declined all 16 unsupported ones. Repeating one Thai question also exposed a [wrong answer in 3 of 12 tries](#repeated-questions). See [Evaluation](#evaluation) for methods and limits.
 
 ## Architecture
 
@@ -149,8 +157,10 @@ Run `python -B -X utf8 kb.py eval` for offline keyword search. Add `--search-mod
 | Search mode | Correct source at rank 1 | Correct source in top 3 | No matches on unsupported questions |
 | --- | ---: | ---: | ---: |
 | Keyword | 29/48 | 32/48 | 4/16 |
+| Semantic | 48/48 | 48/48 | 0/16 |
+| Hybrid | 48/48 | 48/48 | 0/16 |
 
-The previous 14-question benchmark used a smaller set. Rerun vector search on these 64 questions before comparing modes.
+Keyword search misses most Thai questions here because the handbook is in English. Semantic and hybrid search always return passages, so declining an unsupported question is left to the model.
 
 ### Thai and English retrieval benchmark
 
@@ -181,16 +191,49 @@ The method was chosen on the other half of the articles (`--split dev`, 612 ques
 
 Three-character pieces score about the same as dictionary word segmentation, indexed about four times faster in this comparison and add no dependency.
 
+All three search modes, English questions on English passages, same held-out half:
+
+| Search mode | hit@1 | hit@3 |
+| --- | ---: | ---: |
+| Keyword | 545/578 (94.3%) | 571/578 (98.8%) |
+| Semantic | 561/578 (97.1%) | 573/578 (99.1%) |
+| Hybrid | 559/578 (96.7%) | 577/578 (99.8%) |
+
+Hybrid puts the right passage in the top three slightly more often, which matters most because the model reads all three. Semantic and hybrid results for Thai questions are still pending: the run stopped at the free Gemini tier's daily embedding quota.
+
 Limits of this benchmark:
 
 - XQuAD questions were written while looking at the passage, so they share more words with it than real user questions would. Expect lower scores in practice.
 - Every question has an answer, so it does not measure abstention. Text is clean, so it does not measure OCR errors.
-- Keyword search cannot match a Thai question to an English passage. That needs semantic search or the web app's translation step, and neither has been measured on this set yet.
+- Keyword search cannot match a Thai question to an English passage. That needs semantic search or the web app's translation step, and neither has been measured on this set yet. The handbook evaluation above covers this case on a much smaller scale.
 - The larger Thai index takes longer to build: about 0.2 seconds instead of 0.04 for 243 Thai passages on the development laptop. The app rebuilds it for each question.
 
 XQuAD is by Google DeepMind under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode). This repository does not redistribute it.
 
 ### Answers, citations and abstention
+
+Results for hybrid search with Gemini 3.5 Flash-Lite as both answer model and judge, one run on 23 December 2026:
+
+| Measure | English | Thai |
+| --- | ---: | ---: |
+| Correct, grounded and exactly cited | 24/24 | 24/24 |
+| Declined unsupported questions | 8/8 | 8/8 |
+
+The judge is the same model that wrote the answers, so all 48 answers were also read against the references, with no disagreements. The handbook has only six short sections. Expect lower scores on larger or messier documents.
+
+#### Repeated questions
+
+One answer per question hides random errors. Three Thai questions were asked repeatedly through the web app:
+
+| Question | Correct | Problem |
+| --- | ---: | --- |
+| ใครเป็นคนอนุมัติสิทธิ์เข้าใช้ staging? (Who approves staging access?) | 9/12 | 3 answers said the engineering manager does *not* approve it |
+| ใครอนุมัติการ deploy ขึ้น production? (Who approves production deployments?) | 6/6 | 3 answers were in English |
+| ใครเป็นคนตัดสินใจ rollback? (Who decides on a rollback?) | 6/6 | None |
+
+The three wrong answers cited the right passage, so citation checks did not catch them. This is the most important known weakness. Possible fixes are a stronger model or a second check that the answer agrees with its source, and either needs a repeated-run evaluation. Until then, open the source before relying on an answer.
+
+#### Run it yourself
 
 With `GEMINI_API_KEY` configured, run the full benchmark from this directory. Choose a fresh report filename for each run.
 
@@ -206,3 +249,7 @@ The summary shows overall, English and Thai results. Each optional JSONL record 
 - **Ungrounded answers** counts answers with claims the judge cannot verify from the cited text, among answered cases with a reference. A pass requires correctness, grounding and exact citation together. Inspect the report manually for borderline grades, especially when a model grades its own answers.
 - **Abstention** follows the application contract of an empty answer and empty citations. On unsupported questions with retrieved passages, any valid nonempty answer counts as a hallucination. The separate overall no-answer rate also includes cases where retrieval returned nothing. On answerable questions the summary reports model refusals separately.
 - **Invalid responses** include unknown citation IDs and malformed answer structures. They earn no credit for abstention or correctness. A metric with no eligible cases displays N/A.
+
+## License
+
+The code in this repository is available under the [MIT License](LICENSE). Dependencies keep their own licenses. OCR uses [PyMuPDF](https://pymupdf.readthedocs.io/en/latest/about.html#license-and-copyright), which is licensed under AGPL-3.0 or a commercial license, so check its terms before distributing or hosting the complete app.
