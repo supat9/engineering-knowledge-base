@@ -39,6 +39,10 @@ STOP_WORDS = set(
     "me my of on or our should that the to use was what when where which who "
     "will with would you".split()
 )
+# Thai letters, vowels, tone marks and digits, without the currency sign or punctuation.
+THAI_RUN = re.compile("[ก-ฺเ-๎๐-๙]+")
+SEARCH_WORD = re.compile(rf"{THAI_RUN.pattern}|[^\W_]+")
+THAI_GRAM = 3
 
 
 def load_handbook(*, include_uploads=True):
@@ -61,18 +65,34 @@ def load_handbook(*, include_uploads=True):
     return documents
 
 
+def searchable_text(text):
+    """Break Thai, which has no spaces between words, into overlapping character trigrams."""
+    # PDF extraction often splits SARA AM into two characters around a tone mark.
+    text = re.sub("ํ([่-๋]?)า", r"\1ำ", text)
+
+    def grams(match):
+        run = match[0]
+        starts = range(max(1, len(run) - THAI_GRAM + 1))
+        return f" {' '.join(run[i:i + THAI_GRAM] for i in starts)} "
+
+    return THAI_RUN.sub(grams, text)
+
+
 def build_index(index, documents=None):
     if documents is None:
         documents = load_handbook()
+    # The Mn category keeps Thai vowels and tone marks inside tokens.
     index.execute(
         """CREATE VIRTUAL TABLE sections USING fts5(
-            source UNINDEXED, heading, passage, tokenize='porter unicode61'
+            source UNINDEXED, heading UNINDEXED, passage UNINDEXED, heading_terms, passage_terms,
+            tokenize="porter unicode61 categories 'L* N* Co Mn'"
         )"""
     )
     index.executemany(
-        "INSERT INTO sections VALUES (?, ?, ?)",
+        "INSERT INTO sections VALUES (?, ?, ?, ?, ?)",
         (
-            (section.source, section.heading, section.passage)
+            (section.source, section.heading, section.passage,
+             searchable_text(section.heading), searchable_text(section.passage))
             for document in documents
             for section in document["sections"]
         ),
@@ -80,14 +100,14 @@ def build_index(index, documents=None):
 
 
 def search(index, question):
-    words = dict.fromkeys(re.findall(r"[a-z0-9]+", question.lower()))
+    words = dict.fromkeys(SEARCH_WORD.findall(searchable_text(question.lower())))
     terms = [f'"{word}"' for word in words if word not in STOP_WORDS]
     if not terms:
         return []
     rows = index.execute(
         """SELECT source, heading, passage
         FROM sections WHERE sections MATCH ?
-        ORDER BY bm25(sections, 0.0, 3.0, 1.0), source
+        ORDER BY bm25(sections, 0.0, 0.0, 0.0, 3.0, 1.0), source
         LIMIT ?""",
         (" OR ".join(terms), RESULT_LIMIT),
     )
